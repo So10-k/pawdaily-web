@@ -12,27 +12,34 @@ import {
 
 const fam = (familyId: string) => `families/${familyId}`;
 
+// All subscriptions fail SAFE: on error (e.g. a slow/denied read for a brand-new
+// anonymous sitter) they call back with [] so loading states can't hang forever.
+const onErr = (label: string, cb: (x: never[]) => void) => (e: unknown) => {
+  console.warn(`[pawdaily] ${label} read failed:`, e);
+  cb([]);
+};
+
 export function subscribeDogs(familyId: string, cb: (dogs: Dog[]) => void) {
-  return onSnapshot(collection(db, `${fam(familyId)}/dogs`), (snap) =>
-    cb(snap.docs.map((d) => dogFromDoc(d.id, d.data()))),
-  );
+  return onSnapshot(collection(db, `${fam(familyId)}/dogs`),
+    (snap) => cb(snap.docs.map((d) => dogFromDoc(d.id, d.data()))),
+    onErr("dogs", cb));
 }
 
 export function subscribeLogTypes(familyId: string, cb: (types: LogType[]) => void) {
-  return onSnapshot(collection(db, `${fam(familyId)}/logTypes`), (snap) =>
-    cb(snap.docs.map((d) => logTypeFromDoc(d.id, d.data())).filter((t) => !t.archived)),
-  );
+  return onSnapshot(collection(db, `${fam(familyId)}/logTypes`),
+    (snap) => cb(snap.docs.map((d) => logTypeFromDoc(d.id, d.data())).filter((t) => !t.archived)),
+    onErr("logTypes", cb));
 }
 
 export function subscribeLogs(familyId: string, cb: (logs: LogEntry[]) => void, max = 300) {
   const q = query(collection(db, `${fam(familyId)}/logs`), orderBy("occurredAt", "desc"), qLimit(max));
-  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => logFromDoc(d.id, d.data()))));
+  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => logFromDoc(d.id, d.data()))), onErr("logs", cb));
 }
 
 export function subscribeMembers(familyId: string, cb: (members: FamilyMember[]) => void) {
-  return onSnapshot(collection(db, `${fam(familyId)}/members`), (snap) =>
-    cb(snap.docs.map((d) => memberFromDoc(d.id, d.data()))),
-  );
+  return onSnapshot(collection(db, `${fam(familyId)}/members`),
+    (snap) => cb(snap.docs.map((d) => memberFromDoc(d.id, d.data()))),
+    onErr("members", cb));
 }
 
 export async function createLog(

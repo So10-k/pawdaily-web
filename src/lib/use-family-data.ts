@@ -22,11 +22,13 @@ export function useFamilyData() {
     setReady(false);
     let got = 0;
     const done = () => { got++; if (got >= 3) setReady(true); };
+    // Backstop: never let the UI hang on a stuck read.
+    const timer = setTimeout(() => setReady(true), 6000);
     const u1 = subscribeDogs(familyId, (d) => { setDogs(d); done(); });
     const u2 = subscribeLogTypes(familyId, (t) => { setLogTypes(t); done(); });
     const u3 = subscribeLogs(familyId, (l) => { setLogs(l); done(); });
     const u4 = subscribeMembers(familyId, setMembers);
-    return () => { u1(); u2(); u3(); u4(); };
+    return () => { clearTimeout(timer); u1(); u2(); u3(); u4(); };
   }, [familyId]);
 
   // Resolve member uid → display name (offline members carry their own name).
