@@ -1,26 +1,98 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ─────────────────────────────────────────────────────────────────────────
+   PawDaily design system — warm, glassy, premium. Mint/teal/cream + coral.
+   Editorial display serif (Fraunces) paired with a friendly geometric sans
+   (Plus Jakarta Sans). Deliberately NOT default-Inter-on-white.
+   ───────────────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Brand palette */
+  --color-cream: #faf6ef;
+  --color-cream-deep: #f3ece1;
+  --color-surface: #ffffff;
+  --color-ink: #102e2b;        /* primary text — deep teal-black */
+  --color-ink-soft: #4b6a66;   /* secondary text */
+  --color-ink-faint: #8aa39f;  /* tertiary */
+
+  --color-mint: #5fe3c8;
+  --color-mint-soft: #c7f4ea;
+  --color-teal: #14b3a2;       /* primary brand */
+  --color-teal-deep: #0c8576;
+  --color-sky: #7cc4ff;
+  --color-coral: #ff8b73;      /* accent */
+  --color-coral-deep: #f56a4f;
+  --color-gold: #f4c44d;
+  --color-plum: #9b8cf0;
+
+  --color-line: rgba(16, 46, 43, 0.08);
+
+  /* Fonts (wired in layout.tsx via next/font) */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+
+  /* Radii */
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.75rem;
+  --radius-3xl: 2.25rem;
+
+  /* Shadows — soft, layered, never harsh */
+  --shadow-soft: 0 1px 2px rgba(16,46,43,0.04), 0 8px 24px rgba(16,46,43,0.06);
+  --shadow-lift: 0 2px 6px rgba(16,46,43,0.05), 0 18px 48px rgba(16,46,43,0.10);
+  --shadow-glow: 0 12px 40px rgba(20,179,162,0.28);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+:root { color-scheme: light; }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  min-height: 100dvh;
 }
+
+/* Ambient brand background — soft mint/sky blooms over cream. Used app-wide. */
+.bg-aurora {
+  background:
+    radial-gradient(60rem 60rem at 12% -8%, rgba(95,227,200,0.30), transparent 60%),
+    radial-gradient(50rem 50rem at 100% 0%, rgba(124,196,255,0.22), transparent 55%),
+    radial-gradient(45rem 45rem at 85% 100%, rgba(255,139,115,0.16), transparent 55%),
+    var(--color-cream);
+}
+
+/* Glass surface */
+.glass {
+  background: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: var(--shadow-soft);
+}
+.glass-deep {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(28px) saturate(150%);
+  -webkit-backdrop-filter: blur(28px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Fine grain to kill flat-vector blandness */
+.grain::before {
+  content: "";
+  position: absolute; inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.35'/%3E%3C/svg%3E");
+  opacity: 0.025; pointer-events: none; mix-blend-mode: multiply;
+}
+
+.font-display { font-family: var(--font-display); font-optical-sizing: auto; }
+
+/* Selection + scrollbar polish */
+::selection { background: rgba(20,179,162,0.22); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(16,46,43,0.16); border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-thumb:hover { background: rgba(16,46,43,0.28); background-clip: content-box; }
+
+@keyframes float-bob { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-8px) } }
+.animate-bob { animation: float-bob 5s ease-in-out infinite; }
