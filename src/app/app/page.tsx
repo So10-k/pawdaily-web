@@ -5,7 +5,7 @@ import { motion } from "framer-motion";
 import { Plus, Flame, PawPrint, Users, CalendarDays, Sparkles } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useFamilyData } from "@/lib/use-family-data";
-import { createFamily, joinFamily, addDog } from "@/lib/family-actions";
+import { joinFamily, addDog } from "@/lib/family-actions";
 import { LogEntry, LogType, Dog } from "@/lib/types";
 import { tintHex, relativeTime, cn } from "@/lib/utils";
 import { Button, GlassCard, Pill, FullSpinner } from "@/components/ui";
@@ -14,7 +14,7 @@ import { Mascot } from "@/components/brand";
 import { QuickLog } from "@/components/quick-log";
 
 export default function Dashboard() {
-  const { user, family, isManager, isAdmin } = useAuth();
+  const { user, family, isManager, isAdmin, isEntitled } = useAuth();
   const { familyId, dogs, logTypes, logs, members, nameFor, ready } = useFamilyData();
   const [showLog, setShowLog] = useState(false);
   const [dogFilter, setDogFilter] = useState<string | null>(null);
@@ -57,11 +57,19 @@ export default function Dashboard() {
         <Stat icon={Users} tint="#9b8cf0" label="Members" value={members.length} />
       </div>
 
-      {(isManager || isAdmin) && (
+      {isManager && !isEntitled && (
+        <GlassCard className="flex items-center gap-3 p-4">
+          <span className="grid size-9 place-items-center rounded-xl bg-coral/15 text-coral-deep">⚠️</span>
+          <p className="flex-1 text-sm text-ink-soft">
+            Your plan is <span className="font-semibold text-coral-deep">inactive</span> — logging still works, but manager tools (Analytics &amp; Manage) are locked. Reactivate in the PawDaily app.
+          </p>
+        </GlassCard>
+      )}
+      {(isManager || isAdmin) && isEntitled && (
         <GlassCard className="flex items-center gap-3 p-4">
           <Sparkles className="size-5 text-teal" />
           <p className="flex-1 text-sm text-ink-soft">
-            You manage this family. Open <span className="font-semibold text-ink">Analytics</span> for trends, members and powers.
+            You manage this family. Open <span className="font-semibold text-ink">Analytics</span> &amp; <span className="font-semibold text-ink">Manage</span> for trends, members, invites and sitter links.
           </p>
           <Pill className="bg-mint-soft text-teal-deep">Manager</Pill>
         </GlassCard>
@@ -160,8 +168,6 @@ function EmptyTimeline({ onAdd }: { onAdd: () => void }) {
 
 function Onboarding() {
   const { user } = useAuth();
-  const [tab, setTab] = useState<"create" | "join">("create");
-  const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -169,12 +175,9 @@ function Onboarding() {
   async function go() {
     if (!user) return;
     setBusy(true); setError(null);
-    try {
-      if (tab === "create") await createFamily(user.id, user.displayName, name);
-      else await joinFamily(code.trim());
-    } catch {
-      setError(tab === "create" ? "Couldn't create the family. Try again." : "That invite code didn't work.");
-    } finally { setBusy(false); }
+    try { await joinFamily(code.trim()); }
+    catch { setError("That invite code didn't work."); }
+    finally { setBusy(false); }
   }
 
   return (
@@ -182,30 +185,14 @@ function Onboarding() {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-md">
         <div className="mb-3 flex justify-center"><Mascot size={120} float /></div>
         <GlassCard deep className="p-7">
-          <h1 className="font-display text-center text-3xl font-semibold text-ink">Set up your pack</h1>
-          <p className="mt-1.5 text-center text-ink-soft">Create a family, or join one with an invite code.</p>
-          <div className="mt-5 grid grid-cols-2 gap-1.5 rounded-full bg-ink/5 p-1">
-            {(["create", "join"] as const).map((t) => (
-              <button key={t} onClick={() => { setTab(t); setError(null); }}
-                className={cn("rounded-full py-2 text-sm font-semibold capitalize transition", tab === t ? "bg-white text-ink shadow-sm" : "text-ink-soft")}>
-                {t === "create" ? "Create family" : "Join with code"}
-              </button>
-            ))}
-          </div>
-          <div className="mt-4">
-            {tab === "create" ? (
-              <input value={name} onChange={(e) => setName(e.target.value)} placeholder="The Garcia Pack"
-                className="h-12 w-full rounded-2xl border border-line bg-white/70 px-4 text-ink outline-none focus:border-teal focus:ring-4 focus:ring-teal/15" />
-            ) : (
-              <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="PAW-XXXX"
-                className="h-12 w-full rounded-2xl border border-line bg-white/70 px-4 font-mono tracking-widest text-ink outline-none focus:border-teal focus:ring-4 focus:ring-teal/15" />
-            )}
-          </div>
+          <h1 className="font-display text-center text-3xl font-semibold text-ink">Join your family</h1>
+          <p className="mt-1.5 text-center text-ink-soft">Enter the invite code from your family&apos;s owner.</p>
+          <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="PAW-XXXX"
+            onKeyDown={(e) => e.key === "Enter" && code.trim() && go()}
+            className="mt-5 h-12 w-full rounded-2xl border border-line bg-white/70 px-4 text-center font-mono text-lg tracking-widest text-ink outline-none focus:border-teal focus:ring-4 focus:ring-teal/15" />
           {error && <p className="mt-3 rounded-xl bg-coral/10 px-3.5 py-2.5 text-sm font-medium text-coral-deep">{error}</p>}
-          <Button size="lg" className="mt-4 w-full" loading={busy} onClick={go}
-            disabled={tab === "create" ? !name.trim() : !code.trim()}>
-            {tab === "create" ? "Create family" : "Join family"}
-          </Button>
+          <Button size="lg" className="mt-4 w-full" loading={busy} onClick={go} disabled={!code.trim()}>Join family</Button>
+          <p className="mt-4 text-center text-xs text-ink-faint">New families are created in the PawDaily iOS app.</p>
         </GlassCard>
       </motion.div>
     </div>

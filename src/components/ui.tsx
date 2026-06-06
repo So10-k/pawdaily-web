@@ -2,7 +2,7 @@
 
 import { motion, type HTMLMotionProps } from "framer-motion";
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
+import { Loader2, Lock } from "lucide-react";
 
 type ButtonProps = Omit<HTMLMotionProps<"button">, "children"> & {
   variant?: "primary" | "glass" | "ghost" | "coral";
@@ -69,6 +69,24 @@ export function FullSpinner({ label }: { label?: string }) {
         <Spinner className="size-7" />
         {label && <p className="text-sm">{label}</p>}
       </div>
+    </div>
+  );
+}
+
+/** Shown when a manager's subscription isn't active (RevenueCat-synced entitlement). */
+export function PlanGate({ feature = "this area" }: { feature?: string }) {
+  return (
+    <div className="grid min-h-[60vh] place-items-center text-center">
+      <GlassCard deep className="max-w-md p-8">
+        <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-gradient-to-br from-coral to-gold text-white">
+          <Lock className="size-6" />
+        </span>
+        <h1 className="mt-4 font-display text-2xl font-semibold text-ink">Subscription inactive</h1>
+        <p className="mt-2 text-ink-soft">
+          Your PawDaily plan isn&apos;t active, so {feature} is locked. Reactivate your subscription in the
+          PawDaily iOS app to restore manager tools.
+        </p>
+      </GlassCard>
     </div>
   );
 }

@@ -14,7 +14,7 @@ import { LogIcon } from "@/components/log-icon";
 /** A faithful in-browser recreation of the PawDaily iOS logging screen, for sitters. */
 export function AppScreen({ sitterLabel }: { sitterLabel?: string }) {
   const { user, family } = useAuth();
-  const { familyId, dogs, logTypes, logs, nameFor, ready } = useFamilyData();
+  const { familyId, dogs, logTypes, logs, ready } = useFamilyData();
   const [dogId, setDogId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
 
@@ -29,7 +29,10 @@ export function AppScreen({ sitterLabel }: { sitterLabel?: string }) {
     );
   }
 
-  const shown = dogId ? logs.filter((l) => l.dogId === dogId) : logs;
+  // Sitter privacy: only the last 24 hours of activity, and never any member names.
+  const cutoff = Date.now() - 86_400_000;
+  const recent = logs.filter((l) => l.occurredAt && l.occurredAt.getTime() >= cutoff);
+  const shown = dogId ? recent.filter((l) => l.dogId === dogId) : recent;
   const typeById = new Map(logTypes.map((t) => [t.id, t]));
   const dogById = new Map(dogs.map((d) => [d.id, d]));
   const activeDog = dogId ? dogById.get(dogId) : dogs[0];
@@ -48,7 +51,7 @@ export function AppScreen({ sitterLabel }: { sitterLabel?: string }) {
           </span>
         </div>
         <h1 className="mt-4 text-[2.6rem] font-bold leading-none tracking-tight">{activeDog?.name ?? "Today"}</h1>
-        <p className="mt-1.5 text-[15px] font-medium text-ink-soft">Tap ＋ to log a walk, meal, or med.</p>
+        <p className="mt-1.5 text-[15px] font-medium text-ink-soft">Log a walk, meal, or med. Showing the last 24 hours.</p>
         {dogs.length > 1 && (
           <div className="mt-3 flex gap-2 overflow-x-auto pb-1">
             <Chip active={!dogId} onClick={() => setDogId(null)}>All</Chip>
@@ -62,8 +65,8 @@ export function AppScreen({ sitterLabel }: { sitterLabel?: string }) {
         {shown.length === 0 ? (
           <div className="mt-10 flex flex-col items-center gap-3 text-center">
             <Image src="/dog-bowl.png" alt="" width={150} height={150} className="animate-bob" />
-            <p className="text-lg font-bold">No logs yet today</p>
-            <p className="max-w-[15rem] text-[15px] text-ink-soft">Everything you log keeps the family in sync.</p>
+            <p className="text-lg font-bold">Nothing in the last 24 hours</p>
+            <p className="max-w-[15rem] text-[15px] text-ink-soft">Tap ＋ to log a walk, meal, or med — it syncs to the family instantly.</p>
           </div>
         ) : (
           <div className="space-y-5">
@@ -84,7 +87,9 @@ export function AppScreen({ sitterLabel }: { sitterLabel?: string }) {
                         </div>
                         <div className="text-right">
                           <p className="text-sm font-semibold text-ink-soft">{relativeTime(log.occurredAt)}</p>
-                          <p className="text-xs text-ink-faint">{dogs.length > 1 && dogById.get(log.dogId) ? dogById.get(log.dogId)!.name : nameFor(log.createdByUid)}</p>
+                          {dogs.length > 1 && dogById.get(log.dogId) && (
+                            <p className="text-xs text-ink-faint">{dogById.get(log.dogId)!.name}</p>
+                          )}
                         </div>
                       </div>
                     );

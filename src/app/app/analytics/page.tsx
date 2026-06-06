@@ -8,10 +8,10 @@ import { TrendingUp, Crown, Trophy, Activity } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useFamilyData } from "@/lib/use-family-data";
 import { tintHex } from "@/lib/utils";
-import { GlassCard, FullSpinner, Pill } from "@/components/ui";
+import { GlassCard, FullSpinner, Pill, PlanGate } from "@/components/ui";
 
 export default function AnalyticsPage() {
-  const { isManager, isAdmin } = useAuth();
+  const { isManager, isAdmin, isEntitled } = useAuth();
   const { logs, logTypes, members, dogs, nameFor, ready, familyId } = useFamilyData();
 
   const data = useMemo(() => {
@@ -39,6 +39,7 @@ export default function AnalyticsPage() {
   }, [logs, logTypes, members, nameFor]);
 
   if (!isManager && !isAdmin) return <Denied />;
+  if (!isEntitled) return <PlanGate feature="analytics" />;
   if (!familyId) return <Denied note="No family to analyze yet." />;
   if (!ready) return <FullSpinner label="Crunching the numbers…" />;
 

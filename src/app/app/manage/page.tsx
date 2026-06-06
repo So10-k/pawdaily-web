@@ -15,14 +15,14 @@ import { addDog } from "@/lib/family-actions";
 import { createSitterCode, revokeSitterCode, subscribeSitterCodes, SitterCode, sitterLink } from "@/lib/sitter";
 import { FieldDefinition, FieldType, LogType } from "@/lib/types";
 import { TINT_HEX, tintHex, cn } from "@/lib/utils";
-import { GlassCard, Button, Pill, FullSpinner } from "@/components/ui";
+import { GlassCard, Button, Pill, FullSpinner, PlanGate } from "@/components/ui";
 import { LogIcon } from "@/components/log-icon";
 
 const uid = () => globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
 const ICONS = ["pawprint.fill", "leaf.fill", "fork.knife", "pills.fill", "figure.walk", "cross.case.fill", "heart.fill", "drop.fill", "moon.fill", "bone", "camera.fill", "scissors"];
 
 export default function ManagePage() {
-  const { user, family, isManager, isAdmin } = useAuth();
+  const { user, family, isManager, isAdmin, isEntitled } = useAuth();
   const { familyId, dogs, logTypes, members, nameFor, ready } = useFamilyData();
   const [codes, setCodes] = useState<InviteCode[]>([]);
   const [sitterCodes, setSitterCodes] = useState<SitterCode[]>([]);
@@ -50,6 +50,7 @@ export default function ManagePage() {
   }
   if (!familyId) return <div className="grid min-h-[50vh] place-items-center text-ink-soft">No family to manage yet.</div>;
   if (!ready) return <FullSpinner label="Loading your family…" />;
+  if (!isEntitled) return <PlanGate feature="manager tools" />;
 
   return (
     <div className="space-y-6 pb-4">
@@ -176,8 +177,11 @@ function MembersInvites({ familyId, members, nameFor, meId, codes }: {
 }
 
 // ── Sitter access (magic links) ──
+const SITTER_DURATIONS = [{ d: 1, l: "1 day" }, { d: 3, l: "3 days" }, { d: 7, l: "1 week" }, { d: 30, l: "30 days" }];
+
 function SitterAccess({ familyId, uid, codes }: { familyId: string; uid?: string; codes: SitterCode[] }) {
   const [label, setLabel] = useState("");
+  const [days, setDays] = useState(7);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
   const active = codes.filter((c) => c.active && (!c.expiresAt || c.expiresAt > new Date()));
@@ -185,18 +189,25 @@ function SitterAccess({ familyId, uid, codes }: { familyId: string; uid?: string
   async function gen() {
     if (!uid) return;
     setBusy(true);
-    try { await createSitterCode(familyId, uid, label); setLabel(""); } finally { setBusy(false); }
+    try { await createSitterCode(familyId, uid, label, days); setLabel(""); } finally { setBusy(false); }
   }
   function copy(code: string) { navigator.clipboard?.writeText(sitterLink(code)); setCopied(code); setTimeout(() => setCopied(null), 1500); }
 
   return (
     <Section icon={Smartphone} title="Sitter access">
-      <p className="text-sm text-ink-soft">Send a sitter a magic link — it opens PawDaily right in their browser (no install, logging-only) and expires on its own.</p>
-      <div className="flex gap-2">
-        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label (e.g. Weekend sitter)"
-          className="h-11 flex-1 rounded-2xl border border-line bg-white/70 px-4 text-ink outline-none focus:border-teal focus:ring-4 focus:ring-teal/15" />
-        <Button loading={busy} onClick={gen}><Plus className="size-4" /> Create link</Button>
+      <p className="text-sm text-ink-soft">Send a sitter a magic link — it opens PawDaily right in their browser (no install, logging-only) and expires automatically.</p>
+      <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label (e.g. Weekend sitter)"
+        className="h-11 w-full rounded-2xl border border-line bg-white/70 px-4 text-ink outline-none focus:border-teal focus:ring-4 focus:ring-teal/15" />
+      <div>
+        <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-ink-faint">Expires after</p>
+        <div className="flex flex-wrap gap-2">
+          {SITTER_DURATIONS.map((x) => (
+            <button key={x.d} onClick={() => setDays(x.d)}
+              className={cn("rounded-full px-4 py-1.5 text-sm font-semibold transition", days === x.d ? "bg-teal text-white" : "bg-white/70 text-ink-soft hover:bg-white")}>{x.l}</button>
+          ))}
+        </div>
       </div>
+      <Button loading={busy} onClick={gen}><Plus className="size-4" /> Create sitter link</Button>
       {active.length > 0 && (
         <div className="space-y-2">
           {active.map((c) => (
@@ -210,7 +221,10 @@ function SitterAccess({ familyId, uid, codes }: { familyId: string; uid?: string
                 <button onClick={() => revokeSitterCode(familyId, c.code)} title="Revoke"
                   className="grid size-8 place-items-center rounded-lg bg-ink/5 text-ink-soft hover:bg-coral/15 hover:text-coral-deep"><X className="size-4" /></button>
               </div>
-              <p className="mt-1.5 truncate text-xs text-ink-faint">{sitterLink(c.code)}</p>
+              <p className="mt-1.5 flex items-center gap-2 text-xs text-ink-faint">
+                <span className="min-w-0 flex-1 truncate">{sitterLink(c.code)}</span>
+                {c.expiresAt && <span className="shrink-0">Expires {c.expiresAt.toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>}
+              </p>
             </div>
           ))}
         </div>

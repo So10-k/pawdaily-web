@@ -16,6 +16,8 @@ interface Session {
   isManager: boolean;
   /** The support super-admin (full cross-family control). */
   isAdmin: boolean;
+  /** Active subscription entitlement (RevenueCat → family.planStatus active/trial). */
+  isEntitled: boolean;
   loading: boolean;
   signOut: () => Promise<void>;
 }
@@ -57,12 +59,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => unsub();
   }, [user?.familyId]);
 
+  const isAdmin = firebaseUser?.uid === SUPPORT_ADMIN_UID;
+  const isEntitled = isAdmin || family?.planStatus === "active" || family?.planStatus === "trial";
   const value: Session = {
     firebaseUser,
     user,
     family,
     isManager: user?.role === "owner",
-    isAdmin: firebaseUser?.uid === SUPPORT_ADMIN_UID,
+    isAdmin,
+    isEntitled,
     loading,
     signOut: () => fbSignOut(auth),
   };
