@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  Crown, Plus, Copy, Check, Trash2, Settings, Tag, Ticket, X, PencilLine,
+  Crown, Plus, Copy, Check, Trash2, Settings, Tag, Ticket, X, PencilLine, Smartphone,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useFamilyData } from "@/lib/use-family-data";
@@ -12,6 +12,7 @@ import {
   renameDog, setLogTypeArchived, addLogType,
 } from "@/lib/manager-actions";
 import { addDog } from "@/lib/family-actions";
+import { createSitterCode, revokeSitterCode, subscribeSitterCodes, SitterCode, sitterLink } from "@/lib/sitter";
 import { FieldDefinition, FieldType, LogType } from "@/lib/types";
 import { TINT_HEX, tintHex, cn } from "@/lib/utils";
 import { GlassCard, Button, Pill, FullSpinner } from "@/components/ui";
@@ -24,10 +25,16 @@ export default function ManagePage() {
   const { user, family, isManager, isAdmin } = useAuth();
   const { familyId, dogs, logTypes, members, nameFor, ready } = useFamilyData();
   const [codes, setCodes] = useState<InviteCode[]>([]);
+  const [sitterCodes, setSitterCodes] = useState<SitterCode[]>([]);
 
   useEffect(() => {
     if (!familyId) return;
     return subscribeInviteCodes(familyId, setCodes);
+  }, [familyId]);
+
+  useEffect(() => {
+    if (!familyId) return;
+    return subscribeSitterCodes(familyId, setSitterCodes);
   }, [familyId]);
 
   if (!isManager && !isAdmin) {
@@ -56,6 +63,7 @@ export default function ManagePage() {
 
       <FamilySettings familyId={familyId} name={family?.name ?? ""} statusWidget={family?.statusWidgetEnabled ?? false} plan={family?.planStatus ?? "inactive"} />
       <MembersInvites familyId={familyId} members={members} nameFor={nameFor} meId={user?.id} codes={codes} />
+      <SitterAccess familyId={familyId} uid={user?.id} codes={sitterCodes} />
       <DogsManager familyId={familyId} dogs={dogs} />
       <TypesManager familyId={familyId} logTypes={logTypes} />
     </div>
@@ -163,6 +171,50 @@ function MembersInvites({ familyId, members, nameFor, meId, codes }: {
           );
         })}
       </div>
+    </Section>
+  );
+}
+
+// ── Sitter access (magic links) ──
+function SitterAccess({ familyId, uid, codes }: { familyId: string; uid?: string; codes: SitterCode[] }) {
+  const [label, setLabel] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
+  const active = codes.filter((c) => c.active && (!c.expiresAt || c.expiresAt > new Date()));
+
+  async function gen() {
+    if (!uid) return;
+    setBusy(true);
+    try { await createSitterCode(familyId, uid, label); setLabel(""); } finally { setBusy(false); }
+  }
+  function copy(code: string) { navigator.clipboard?.writeText(sitterLink(code)); setCopied(code); setTimeout(() => setCopied(null), 1500); }
+
+  return (
+    <Section icon={Smartphone} title="Sitter access">
+      <p className="text-sm text-ink-soft">Send a sitter a magic link — it opens PawDaily right in their browser (no install, logging-only) and expires on its own.</p>
+      <div className="flex gap-2">
+        <input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label (e.g. Weekend sitter)"
+          className="h-11 flex-1 rounded-2xl border border-line bg-white/70 px-4 text-ink outline-none focus:border-teal focus:ring-4 focus:ring-teal/15" />
+        <Button loading={busy} onClick={gen}><Plus className="size-4" /> Create link</Button>
+      </div>
+      {active.length > 0 && (
+        <div className="space-y-2">
+          {active.map((c) => (
+            <div key={c.id} className="rounded-2xl bg-white/50 p-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-ink">{c.label ?? "Dog sitter"}</span>
+                <code className="font-mono text-sm font-bold text-teal-deep">{c.code}</code>
+                <button onClick={() => copy(c.code)} className="ml-auto flex items-center gap-1.5 rounded-lg bg-teal/15 px-2.5 py-1.5 text-xs font-bold text-teal-deep hover:bg-teal/25">
+                  {copied === c.code ? <><Check className="size-3.5" /> Copied</> : <><Copy className="size-3.5" /> Copy link</>}
+                </button>
+                <button onClick={() => revokeSitterCode(familyId, c.code)} title="Revoke"
+                  className="grid size-8 place-items-center rounded-lg bg-ink/5 text-ink-soft hover:bg-coral/15 hover:text-coral-deep"><X className="size-4" /></button>
+              </div>
+              <p className="mt-1.5 truncate text-xs text-ink-faint">{sitterLink(c.code)}</p>
+            </div>
+          ))}
+        </div>
+      )}
     </Section>
   );
 }
