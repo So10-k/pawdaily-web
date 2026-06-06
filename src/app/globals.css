@@ -53,13 +53,16 @@ body {
   min-height: 100dvh;
 }
 
-/* Ambient brand background — soft mint/sky blooms over cream. Used app-wide. */
+/* Signature canvas — hand-drawn paw-trail pattern on warm cream, with only a whisper
+   of brand color at the very top. Custom + branded, not a generic AI gradient mesh. */
 .bg-aurora {
-  background:
-    radial-gradient(60rem 60rem at 12% -8%, rgba(95,227,200,0.30), transparent 60%),
-    radial-gradient(50rem 50rem at 100% 0%, rgba(124,196,255,0.22), transparent 55%),
-    radial-gradient(45rem 45rem at 85% 100%, rgba(255,139,115,0.16), transparent 55%),
-    var(--color-cream);
+  background-color: var(--color-cream);
+  background-image:
+    radial-gradient(120% 46% at 50% -18%, rgba(95,227,200,0.14), transparent 60%),
+    url("/paws.svg");
+  background-repeat: no-repeat, repeat;
+  background-size: 100% 32rem, 240px 240px;
+  background-position: top center, 14px 14px;
 }
 
 /* Glass surface */

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   title: "PawDaily — family dog care, together",
   description:
     "Log every walk, meal and med. Share it with your whole household. PawDaily keeps your dog's day in one warm, beautiful place.",
-  icons: { icon: "/mascot.png" },
+  icons: { icon: "/app-icon.png", apple: "/app-icon.png" },
 };
 
 export default function RootLayout({

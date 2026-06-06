@@ -1,14 +1,13 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** Paw-mark + wordmark. The mark is a soft glassy rounded square with a paw glyph. */
+/** The real PawDaily app icon + wordmark. */
 export function Logo({ className, mark = true }: { className?: string; mark?: boolean }) {
   return (
     <span className={cn("inline-flex items-center gap-2.5", className)}>
       {mark && (
-        <span className="grid size-9 place-items-center rounded-2xl bg-gradient-to-br from-mint to-teal shadow-[0_8px_20px_rgba(20,179,162,0.35)]">
-          <PawGlyph className="size-5 text-white" />
-        </span>
+        <Image src="/app-icon.png" alt="PawDaily" width={38} height={38} priority
+          className="size-9 rounded-[11px] shadow-[0_6px_16px_rgba(16,46,43,0.18)] ring-1 ring-black/5" />
       )}
       <span className="font-display text-[1.35rem] font-semibold leading-none tracking-tight text-ink">
         Paw<span className="text-teal">Daily</span>
