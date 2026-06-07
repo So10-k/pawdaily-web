@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip } from "recharts";
-import { Plus, Trash2, Pencil, Syringe, Pill, Scale, X, Check, Stethoscope } from "lucide-react";
+import { Plus, Trash2, Pencil, Syringe, Pill, Scale, X, Check, Stethoscope, ChevronRight } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useFamilyData } from "@/lib/use-family-data";
 import {
@@ -67,6 +68,17 @@ export default function HealthPage() {
           ))}
         </div>
       )}
+
+      <Link href="/app/diagnoser">
+        <GlassCard className="flex items-center gap-3 p-4 transition hover:shadow-[var(--shadow-lift)]">
+          <span className="grid size-11 place-items-center rounded-2xl bg-gradient-to-br from-mint to-teal text-white"><Stethoscope className="size-5" /></span>
+          <div className="flex-1">
+            <p className="font-semibold text-ink">Not feeling right?</p>
+            <p className="text-sm text-ink-soft">Run the Dog Diagnoser symptom check.</p>
+          </div>
+          <ChevronRight className="size-5 text-ink-faint" />
+        </GlassCard>
+      </Link>
 
       <WeightCard familyId={fid} dogId={activeDogId!} weights={dw} currentKg={dog?.weightKg} />
       <VaccinesCard familyId={fid} dogId={activeDogId!} items={dv} />
