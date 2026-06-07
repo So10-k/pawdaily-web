@@ -18,10 +18,10 @@ export default function Home() {
   return (
     <main className="bg-aurora grain relative min-h-dvh overflow-hidden">
       {/* Nav */}
-      <header className="sticky top-0 z-50">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
+      <header className="sticky top-3 z-50 px-4">
+        <div className="glass mx-auto flex max-w-3xl items-center justify-between rounded-full py-2 pl-3.5 pr-2">
           <Logo />
-          <nav className="flex items-center gap-2">
+          <nav className="flex items-center gap-1.5">
             <Link href="/login"><Button variant="ghost" size="sm">Sign in</Button></Link>
             <Link href="/login"><Button size="sm">Open app <ArrowRight className="size-4" /></Button></Link>
           </nav>
@@ -38,7 +38,7 @@ export default function Home() {
             Every walk, meal&nbsp;& med —
             <span className="relative whitespace-nowrap">
               {" "}in one
-              <span className="text-teal"> warm place.</span>
+              <span className="text-gradient"> warm place.</span>
             </span>
           </h1>
           <p className="mt-5 max-w-md text-lg leading-relaxed text-ink-soft">

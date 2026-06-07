@@ -1,18 +1,14 @@
 import type { Metadata } from "next";
-import { Plus_Jakarta_Sans, Fraunces } from "next/font/google";
+import { Nunito } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth-context";
 
-const jakarta = Plus_Jakarta_Sans({
-  variable: "--font-jakarta",
+// Rounded, friendly — the cross-platform fallback for SF Pro Rounded (used on Apple via ui-rounded),
+// so the whole site speaks the app's typographic language.
+const nunito = Nunito({
+  variable: "--font-nunito",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+  weight: ["400", "500", "600", "700", "800", "900"],
 });
 
 export const metadata: Metadata = {
@@ -26,7 +22,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${fraunces.variable} h-full`}>
+    <html lang="en" className={`${nunito.variable} h-full`}>
       <body className="min-h-full antialiased">
         <AuthProvider>{children}</AuthProvider>
       </body>

@@ -27,9 +27,10 @@
 
   --color-line: rgba(16, 46, 43, 0.08);
 
-  /* Fonts (wired in layout.tsx via next/font) */
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-fraunces), Georgia, serif;
+  /* Fonts — rounded everywhere to match the app. ui-rounded = real SF Pro Rounded on
+     Apple devices (pixel-matches the iOS app); Nunito is the cross-platform fallback. */
+  --font-sans: ui-rounded, var(--font-nunito), -apple-system, system-ui, sans-serif;
+  --font-display: ui-rounded, var(--font-nunito), -apple-system, system-ui, sans-serif;
 
   /* Radii */
   --radius-xl: 1.25rem;
@@ -65,20 +66,20 @@ body {
   background-position: top center, 14px 14px;
 }
 
-/* Glass surface */
+/* Liquid Glass — bright, blurred, with an iOS top-edge sheen (inset highlight). */
 .glass {
-  background: rgba(255, 255, 255, 0.62);
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  box-shadow: var(--shadow-soft);
+  background: rgba(255, 255, 255, 0.66);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: var(--shadow-soft), inset 0 1px 0 rgba(255, 255, 255, 0.65);
 }
 .glass-deep {
-  background: rgba(255, 255, 255, 0.74);
-  backdrop-filter: blur(28px) saturate(150%);
-  -webkit-backdrop-filter: blur(28px) saturate(150%);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow: var(--shadow-lift);
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(30px) saturate(160%);
+  -webkit-backdrop-filter: blur(30px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-lift), inset 0 1px 0 rgba(255, 255, 255, 0.7);
 }
 
 /* Fine grain to kill flat-vector blandness */
@@ -89,7 +90,15 @@ body {
   opacity: 0.025; pointer-events: none; mix-blend-mode: multiply;
 }
 
-.font-display { font-family: var(--font-display); font-optical-sizing: auto; }
+.font-display { font-family: var(--font-display); font-weight: 800; letter-spacing: -0.02em; }
+
+/* Cool accent: brand gradient text (for hero words / key headings). */
+.text-gradient {
+  background: linear-gradient(100deg, #0c8576, #14b3a2 38%, #7cc4ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
 
 /* Selection + scrollbar polish */
 ::selection { background: rgba(20,179,162,0.22); }
