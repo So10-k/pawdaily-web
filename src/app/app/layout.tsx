@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { LayoutDashboard, BarChart3, SlidersHorizontal, ShieldCheck, LogOut, PawPrint } from "lucide-react";
+import { LayoutDashboard, Heart, BarChart3, SlidersHorizontal, ShieldCheck, LogOut, PawPrint } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { Logo, PawGlyph } from "@/components/brand";
 import { FullSpinner, Button } from "@/components/ui";
@@ -34,6 +34,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const nav = [
     { href: "/app", label: "Dashboard", icon: LayoutDashboard, show: true },
+    { href: "/app/health", label: "Health", icon: Heart, show: true },
     { href: "/app/analytics", label: "Analytics", icon: BarChart3, show: isManager || isAdmin },
     { href: "/app/manage", label: "Manage", icon: SlidersHorizontal, show: isManager || isAdmin },
     { href: "/app/admin", label: "Admin Console", icon: ShieldCheck, show: isAdmin },
