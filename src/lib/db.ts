@@ -1,6 +1,6 @@
 import {
   collection, doc, addDoc, deleteDoc, updateDoc, onSnapshot,
-  query, orderBy, limit as qLimit,
+  query, orderBy, where, limit as qLimit,
 } from "firebase/firestore";
 import { httpsCallable } from "firebase/functions";
 import { db, functions } from "./firebase";
@@ -33,6 +33,18 @@ export function subscribeLogTypes(familyId: string, cb: (types: LogType[]) => vo
 
 export function subscribeLogs(familyId: string, cb: (logs: LogEntry[]) => void, max = 300) {
   const q = query(collection(db, `${fam(familyId)}/logs`), orderBy("occurredAt", "desc"), qLimit(max));
+  return onSnapshot(q, (snap) => cb(snap.docs.map((d) => logFromDoc(d.id, d.data()))), onErr("logs", cb));
+}
+
+/** Analytics: pull every log since `sinceSeconds` (epoch s) — bounded by date range, not a flat
+ *  300-row cap — so totals/trends reflect the whole window. */
+export function subscribeLogsRange(familyId: string, sinceSeconds: number, cb: (logs: LogEntry[]) => void, max = 8000) {
+  const q = query(
+    collection(db, `${fam(familyId)}/logs`),
+    where("occurredAt", ">=", sinceSeconds),
+    orderBy("occurredAt", "desc"),
+    qLimit(max),
+  );
   return onSnapshot(q, (snap) => cb(snap.docs.map((d) => logFromDoc(d.id, d.data()))), onErr("logs", cb));
 }
 
