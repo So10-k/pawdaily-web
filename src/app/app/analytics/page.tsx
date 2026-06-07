@@ -4,13 +4,16 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, BarChart, Bar, Cell,
 } from "recharts";
-import { TrendingUp, Crown, Trophy, Activity, CalendarRange } from "lucide-react";
+import { TrendingUp, Crown, Trophy, Activity, CalendarRange, Download } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useFamilyData } from "@/lib/use-family-data";
 import { subscribeLogsRange } from "@/lib/db";
 import { LogEntry } from "@/lib/types";
 import { tintHex, cn } from "@/lib/utils";
-import { GlassCard, FullSpinner, Pill, PlanGate } from "@/components/ui";
+import { GlassCard, FullSpinner, Pill, PlanGate, Button } from "@/components/ui";
+
+const WD_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const csvCell = (s: unknown) => { const v = String(s ?? ""); return /[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
 
 const RANGES = [{ d: 7, l: "7 days" }, { d: 30, l: "30 days" }, { d: 90, l: "90 days" }, { d: 365, l: "1 year" }];
 const DAY = 86_400_000;
@@ -57,13 +60,18 @@ export default function AnalyticsPage() {
 
     const wd = [0, 0, 0, 0, 0, 0, 0];
     filtered.forEach((l) => { const d = l.occurredAt?.getDay(); if (d != null) wd[d]++; });
-    const weekday = [1, 2, 3, 4, 5, 6, 0].map((i) => ({ name: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][i], count: wd[i] }));
+    const weekday = [1, 2, 3, 4, 5, 6, 0].map((i) => ({ name: WD_SHORT[i], count: wd[i] }));
+
+    // hour × weekday heatmap
+    const heat = Array.from({ length: 7 }, () => Array(24).fill(0) as number[]);
+    filtered.forEach((l) => { const d = l.occurredAt; if (d) heat[d.getDay()][d.getHours()]++; });
+    const heatMax = Math.max(1, ...heat.flat());
 
     const total = filtered.length;
     const activeDays = new Set(filtered.map((l) => l.occurredAt?.toDateString()).filter(Boolean)).size;
     const avgPerDay = (total / rangeDays).toFixed(1);
     const busiest = [...weekday].sort((a, b) => b.count - a.count)[0];
-    return { typeById, filtered, series, byType, byMember, weekday, total, activeDays, avgPerDay, busiest };
+    return { typeById, filtered, series, byType, byMember, weekday, heat, heatMax, total, activeDays, avgPerDay, busiest };
   }, [logs, dogId, offTypes, rangeDays, logTypes, members, nameFor]);
 
   if (!isManager && !isAdmin) return <Denied />;
@@ -74,6 +82,29 @@ export default function AnalyticsPage() {
     setOffTypes((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   }
 
+  function exportCsv() {
+    const dogName = (id: string) => dogs.find((d) => d.id === id)?.name ?? "";
+    const header = ["Date", "Time", "Activity", "Dog", "Logged by", "Details", "Notes"];
+    const rows = [...data.filtered].reverse().map((l) => {
+      const t = data.typeById.get(l.logTypeId);
+      const details = t ? t.fields.map((f) => {
+        const v = l.values[f.key];
+        if (v === undefined || v === "" || v === false) return null;
+        return `${f.label}: ${f.type === "toggle" ? "Yes" : v}`;
+      }).filter(Boolean).join("; ") : "";
+      const d = l.occurredAt;
+      return [
+        d ? d.toLocaleDateString() : "", d ? d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "",
+        t?.name ?? "", dogName(l.dogId), nameFor(l.loggedForUid ?? l.createdByUid), details, l.notes ?? "",
+      ];
+    });
+    const csv = [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `pawdaily-${rangeDays}d-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-6 pb-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -81,7 +112,12 @@ export default function AnalyticsPage() {
           <p className="text-sm font-semibold text-ink-faint">Family analytics</p>
           <h1 className="font-display text-4xl font-semibold text-ink">The full picture</h1>
         </div>
-        <Pill className="bg-mint-soft text-teal-deep"><Crown className="size-3.5" /> Manager</Pill>
+        <div className="flex items-center gap-2">
+          <Button variant="glass" size="sm" onClick={exportCsv} disabled={data.total === 0}>
+            <Download className="size-4" /> Export CSV
+          </Button>
+          <Pill className="bg-mint-soft text-teal-deep"><Crown className="size-3.5" /> Manager</Pill>
+        </div>
       </div>
 
       {/* ── Controls ── */}
@@ -177,6 +213,37 @@ export default function AnalyticsPage() {
               </div>
             </GlassCard>
           </div>
+
+          <GlassCard className="p-5">
+            <h2 className="mb-4 font-display text-xl font-semibold text-ink">When activity happens</h2>
+            <div className="overflow-x-auto pb-1">
+              <div className="min-w-[640px]">
+                <div className="mb-1 grid grid-cols-[34px_repeat(24,1fr)] gap-1">
+                  <span />
+                  {Array.from({ length: 24 }).map((_, h) => (
+                    <span key={h} className="text-center text-[9px] text-ink-faint">{h % 6 === 0 ? `${h}:00` : ""}</span>
+                  ))}
+                </div>
+                {[1, 2, 3, 4, 5, 6, 0].map((wd) => (
+                  <div key={wd} className="mb-1 grid grid-cols-[34px_repeat(24,1fr)] items-center gap-1">
+                    <span className="text-[10px] font-semibold text-ink-faint">{WD_SHORT[wd]}</span>
+                    {data.heat[wd].map((c, h) => (
+                      <div key={h} title={`${c} log${c === 1 ? "" : "s"} · ${WD_SHORT[wd]} ${h}:00`}
+                        className="aspect-square rounded-[3px] transition-transform hover:scale-125"
+                        style={{ background: c ? `rgba(20,179,162,${0.14 + 0.86 * (c / data.heatMax)})` : "rgba(16,46,43,0.05)" }} />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-end gap-1.5 text-[11px] text-ink-faint">
+              Less
+              {[0.05, 0.3, 0.55, 0.8, 1].map((o, i) => (
+                <span key={i} className="size-3 rounded-[3px]" style={{ background: i === 0 ? "rgba(16,46,43,0.05)" : `rgba(20,179,162,${o})` }} />
+              ))}
+              More
+            </div>
+          </GlassCard>
 
           <GlassCard className="p-5">
             <h2 className="mb-4 font-display text-xl font-semibold text-ink">By member</h2>
