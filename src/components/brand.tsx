@@ -1,18 +1,17 @@
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 
-/** The real PawDaily app icon + wordmark. */
-export function Logo({ className, mark = true }: { className?: string; mark?: boolean }) {
+/** The official PawDaily wordmark logo (house-roof + paw + "PawDaily"). */
+export function Logo({ className }: { className?: string; mark?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-2.5", className)}>
-      {mark && (
-        <Image src="/app-icon.png" alt="PawDaily" width={38} height={38} priority
-          className="size-9 rounded-[11px] shadow-[0_6px_16px_rgba(16,46,43,0.18)] ring-1 ring-black/5" />
-      )}
-      <span className="font-display text-[1.35rem] font-semibold leading-none tracking-tight text-ink">
-        Paw<span className="text-teal">Daily</span>
-      </span>
-    </span>
+    <Image
+      src="/pawdaily-wordmark.png"
+      alt="PawDaily"
+      width={150}
+      height={47}
+      priority
+      className={cn("h-7 w-auto select-none", className)}
+    />
   );
 }
 
